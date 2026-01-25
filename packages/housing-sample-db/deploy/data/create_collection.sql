@@ -1,7 +1,7 @@
 -- Deploy data/create_collection to pg
--- SF Housing RAG Database
+-- made with <3 @ city-of-san-francisco
 
--- requires: @sf-bot/rag-core
+-- requires: rag-core
 
 BEGIN;
 

@@ -38,6 +38,6 @@
   },
   "lazyLoad": {
     "enabled": true,
-    "baseUrl": "https://raw.githubusercontent.com/city-of-san-francisco/housing-sample-db/main"
+    "baseUrl": "https://raw.githubusercontent.com/city-of-san-francisco/housing-hub/main/packages/housing-sample-db"
   }
 }

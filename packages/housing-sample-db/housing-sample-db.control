@@ -1,2 +1,7 @@
+# housing-sample-db extension
 comment = 'SF Housing RAG Database - modular embeddings package for housing data'
-requires = '@sf-bot/rag-core'
+default_version = '0.1.0'
+module_pathname = '$libdir/housing-sample-db'
+requires = 'rag-core,rag-functions,rag-indexes'
+relocatable = false
+superuser = false

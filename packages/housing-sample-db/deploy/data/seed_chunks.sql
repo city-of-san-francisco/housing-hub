@@ -1,5 +1,5 @@
 -- Deploy data/seed_chunks to pg
--- SF Housing RAG Database - Sample data seed
+-- made with <3 @ city-of-san-francisco
 --
 -- This seeds a SAMPLE of the housing data into PostgreSQL.
 -- For full data, use the lazy-loading JSON files in chunks/ and shards/

@@ -1,5 +1,5 @@
 {
-  "name": "@city-of-san-francisco/housing-sample-db",
+  "name": "housing-sample-db",
   "version": "0.1.0",
   "description": "SF Housing RAG Database - Modular database component for housing data including evictions, permits, complaints, violations, and property records",
   "author": "City of San Francisco <opensource@sfgov.org>",
@@ -12,16 +12,17 @@
     "./signature": "./signature.json",
     "./loader": "./loader.js"
   },
-  "homepage": "https://github.com/city-of-san-francisco/housing-sample-db",
+  "homepage": "https://github.com/city-of-san-francisco/housing-hub",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/city-of-san-francisco/housing-sample-db.git"
+    "url": "https://github.com/city-of-san-francisco/housing-hub"
   },
   "bugs": {
-    "url": "https://github.com/city-of-san-francisco/housing-sample-db/issues"
+    "url": "https://github.com/city-of-san-francisco/housing-hub/issues"
   },
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "directory": "dist"
   },
   "files": [
     "chunks/",
@@ -35,7 +36,8 @@
     "loader.js",
     "index.js",
     "pgpm.plan",
-    "*.control"
+    "*.control",
+    "Makefile"
   ],
   "scripts": {
     "build": "true",
@@ -55,7 +57,13 @@
     "pgpm"
   ],
   "dependencies": {
-    "@sf-bot/rag-core": "^0.0.3"
+    "@sf-bot/rag-core": "0.0.5",
+    "@sf-bot/rag-functions": "0.0.5",
+    "@sf-bot/rag-indexes": "0.0.5"
+  },
+  "devDependencies": {
+    "makage": "0.1.9",
+    "pgsql-test": "^2.18.15"
   },
   "rag": {
     "schema_version": "2.0.0",
@@ -64,7 +72,7 @@
     "tier2": false,
     "lazyLoad": {
       "enabled": true,
-      "baseUrl": "https://raw.githubusercontent.com/city-of-san-francisco/housing-sample-db/main"
+      "baseUrl": "https://raw.githubusercontent.com/city-of-san-francisco/housing-hub/main/packages/housing-sample-db"
     }
   }
 }

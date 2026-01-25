@@ -1,7 +1,6 @@
 %syntax-version=1.0.0
+%project=housing-sample-db
+%uri=housing-sample-db
 
-# Housing RAG Database migrations
-# Requires: @sf-bot/rag-core
-
-data/create_collection
-data/seed_chunks [data/create_collection]
+data/create_collection 2026-01-25T00:00:00Z city-of-san-francisco <opensource@sfgov.org> # create sf-housing collection with embedding model
+data/seed_chunks 2026-01-25T00:00:00Z city-of-san-francisco <opensource@sfgov.org> [data/create_collection] # seed housing data chunks
