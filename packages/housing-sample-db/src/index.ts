@@ -9,9 +9,11 @@
  * @example
  * ```ts
  * // Import the loader for lazy loading
- * import { HousingRAGLoader } from '@city-of-san-francisco/housing-sample-db';
+ * import { RAGLoader } from '@city-of-san-francisco/housing-sample-db';
  *
- * const loader = new HousingRAGLoader();
+ * const loader = new RAGLoader({
+ *   baseUrl: 'https://raw.githubusercontent.com/city-of-san-francisco/housing-hub/main/packages/housing-sample-db'
+ * });
  *
  * // Search for eviction-related content
  * const results = await loader.query('What are my rights if I receive an eviction notice?');
@@ -21,12 +23,30 @@
  * ```
  */
 
-import { HousingRAGLoader, getLoader } from './loader.js';
-import type { LoaderOptions, ChunkResult, SearchOptions } from './loader.js';
+// Re-export from @sf-ai/rag-loader
+import { RAGLoader as _RAGLoader } from '@sf-ai/rag-loader';
+export const RAGLoader = _RAGLoader;
+export {
+  loadFromRemote,
+  lazyLoadMissingShards,
+  searchByKeywords,
+  isChunkFileLoaded,
+  getCachedKeywords,
+  insertChunksToPostgres,
+  hashContent,
+} from '@sf-ai/rag-loader';
 
-// Re-export loader
-export { HousingRAGLoader, getLoader };
-export type { LoaderOptions, ChunkResult, SearchOptions };
+export type {
+  LoaderOptions,
+  ChunkResult,
+  SearchOptions,
+  ShardData,
+  ChunkFileData,
+  ManifestData,
+  ShardIndexData,
+  InsertResult,
+  LazyLoadResult,
+} from '@sf-ai/rag-loader';
 
 // Database metadata
 export const NAMESPACE = 'sf://housing';
@@ -84,8 +104,7 @@ export function shouldRoute(query: string): boolean {
 }
 
 export default {
-  HousingRAGLoader,
-  getLoader,
+  RAGLoader,
   urls,
   sampleQueries,
   routingKeywords,
