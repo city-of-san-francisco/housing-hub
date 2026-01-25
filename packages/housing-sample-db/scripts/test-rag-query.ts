@@ -5,20 +5,25 @@
  *   npx ts-node scripts/test-rag-query.ts "What are my rights if I receive an eviction notice?"
  *   npx ts-node scripts/test-rag-query.ts --keywords eviction,mission,tenant
  *   npx ts-node scripts/test-rag-query.ts --limit 5 "rent control"
+ *   npx ts-node scripts/test-rag-query.ts --lazy "ADU permits"
  *
  * Options:
  *   --limit N       Return top N results (default: 5)
  *   --keywords      Comma-separated keywords instead of natural language query
  *   --verbose       Show full chunk content
+ *   --lazy          Auto-load missing shards from GitHub before querying
  */
 
 import { Pool } from 'pg';
+import HousingRAGLoader, { ChunkFileData } from '../src/loader';
+import { createHash } from 'crypto';
 
 interface QueryOptions {
   limit: number;
   keywords: string[];
   query: string;
   verbose: boolean;
+  lazy: boolean;
 }
 
 interface ChunkResult {
@@ -37,6 +42,7 @@ function parseArgs(): QueryOptions {
     keywords: [],
     query: '',
     verbose: false,
+    lazy: false,
   };
 
   for (let i = 0; i < args.length; i++) {
@@ -48,6 +54,8 @@ function parseArgs(): QueryOptions {
       i++;
     } else if (args[i] === '--verbose') {
       options.verbose = true;
+    } else if (args[i] === '--lazy') {
+      options.lazy = true;
     } else if (!args[i].startsWith('--')) {
       options.query = args[i];
     }
@@ -68,6 +76,162 @@ function tokenize(query: string): string[] {
     .toLowerCase()
     .split(/\W+/)
     .filter(word => word.length >= 3);
+}
+
+function hashContent(content: string): string {
+  return 'sha256:' + createHash('sha256').update(content).digest('hex').slice(0, 16);
+}
+
+/**
+ * Get keywords that have cached chunks in the database.
+ */
+async function getCachedKeywords(
+  pool: Pool,
+  collectionId: string
+): Promise<Set<string>> {
+  const result = await pool.query(
+    `SELECT DISTINCT kw
+     FROM rag.chunk ch
+     JOIN rag.document d ON d.id = ch.document_id,
+     LATERAL jsonb_array_elements_text(ch.metadata->'keywords') AS kw
+     WHERE d.collection_id = $1`,
+    [collectionId]
+  );
+  return new Set(result.rows.map(r => r.kw));
+}
+
+/**
+ * Insert chunks from remote ChunkFileData into PostgreSQL.
+ */
+async function insertRemoteChunks(
+  pool: Pool,
+  collectionId: string,
+  chunkFileName: string,
+  data: ChunkFileData
+): Promise<{ documents: number; chunks: number }> {
+  const documentMap = new Map<string, { chunks: Array<{ id: string; data: ChunkFileData['chunks'][string]; index: number }> }>();
+
+  let chunkIndex = 0;
+  for (const [chunkId, chunkData] of Object.entries(data.chunks)) {
+    const docUri = chunkData.doc_uri || `sf://housing/chunk-file-${chunkFileName.replace('.json', '')}`;
+
+    if (!documentMap.has(docUri)) {
+      documentMap.set(docUri, { chunks: [] });
+    }
+
+    documentMap.get(docUri)!.chunks.push({
+      id: chunkId,
+      data: chunkData,
+      index: chunkIndex++,
+    });
+  }
+
+  let documentsInserted = 0;
+  let chunksInserted = 0;
+
+  for (const [docUri, docData] of documentMap) {
+    const contentHash = hashContent(docUri + '-' + chunkFileName);
+    const firstChunk = docData.chunks[0];
+    const metadata = firstChunk?.data.metadata || {};
+
+    const docResult = await pool.query(
+      `INSERT INTO rag.document (collection_id, source_uri, source_type, content, content_hash, metadata, status)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
+       ON CONFLICT (collection_id, content_hash) DO UPDATE SET updated_at = now()
+       RETURNING id`,
+      [
+        collectionId,
+        docUri,
+        'json',
+        `Housing data from ${docUri}`,
+        contentHash,
+        JSON.stringify(metadata),
+        'chunked',
+      ]
+    );
+
+    const documentId = docResult.rows[0].id;
+    documentsInserted++;
+
+    for (const chunk of docData.chunks) {
+      await pool.query(
+        `INSERT INTO rag.chunk (document_id, content, chunk_index, start_offset, end_offset, token_count, metadata)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)
+         ON CONFLICT (document_id, chunk_index) DO UPDATE SET
+           content = EXCLUDED.content,
+           metadata = EXCLUDED.metadata`,
+        [
+          documentId,
+          chunk.data.content,
+          chunk.index,
+          0,
+          chunk.data.content.length,
+          chunk.data.token_count || 250,
+          JSON.stringify({
+            chunk_id: chunk.id,
+            keywords: chunk.data.keywords,
+            source_metadata: chunk.data.metadata,
+          }),
+        ]
+      );
+      chunksInserted++;
+    }
+  }
+
+  return { documents: documentsInserted, chunks: chunksInserted };
+}
+
+/**
+ * Lazy load missing shards from GitHub for the given keywords.
+ */
+async function lazyLoadMissingShards(
+  pool: Pool,
+  collectionId: string,
+  keywords: string[]
+): Promise<{ loaded: number; skipped: number }> {
+  const loader = new HousingRAGLoader();
+  const cachedKeywords = await getCachedKeywords(pool, collectionId);
+  
+  // Find keywords that don't have any cached chunks
+  const missingKeywords = keywords.filter(k => !cachedKeywords.has(k));
+  
+  if (missingKeywords.length === 0) {
+    return { loaded: 0, skipped: keywords.length };
+  }
+  
+  console.log(`\nLazy loading shards for: ${missingKeywords.join(', ')}`);
+  
+  // Collect all unique chunk files referenced by the shards
+  const chunkFilesToLoad = new Set<string>();
+  
+  for (const keyword of missingKeywords) {
+    const shard = await loader.loadShard(keyword);
+    if (!shard) continue;
+    
+    for (const chunk of shard.chunks || []) {
+      if (chunk.content_url) {
+        const [filePath] = chunk.content_url.split('#');
+        const fileName = filePath.replace('chunks/', '');
+        chunkFilesToLoad.add(fileName);
+      }
+    }
+  }
+  
+  let totalChunks = 0;
+  
+  for (const fileName of chunkFilesToLoad) {
+    try {
+      console.log(`  Fetching ${fileName} from GitHub...`);
+      const chunkData = await loader.loadChunkFile(fileName);
+      const { chunks } = await insertRemoteChunks(pool, collectionId, fileName, chunkData);
+      totalChunks += chunks;
+      console.log(`    Loaded ${chunks} chunks`);
+    } catch (err) {
+      console.error(`    Error loading ${fileName}:`, err);
+    }
+  }
+  
+  return { loaded: totalChunks, skipped: keywords.length - missingKeywords.length };
 }
 
 /**
@@ -149,10 +313,12 @@ async function main() {
   if (!options.query && options.keywords.length === 0) {
     console.log('Usage: npx ts-node scripts/test-rag-query.ts "your query here"');
     console.log('       npx ts-node scripts/test-rag-query.ts --keywords eviction,tenant');
+    console.log('       npx ts-node scripts/test-rag-query.ts --lazy "ADU permits"');
     console.log('\nOptions:');
     console.log('  --limit N       Return top N results (default: 5)');
     console.log('  --keywords      Comma-separated keywords');
     console.log('  --verbose       Show full chunk content');
+    console.log('  --lazy          Auto-load missing shards from GitHub before querying');
     process.exit(1);
   }
 
@@ -165,6 +331,7 @@ async function main() {
   console.log(`Query: ${options.query || '(keywords mode)'}`);
   console.log(`Keywords: ${keywords.join(', ')}`);
   console.log(`Limit: ${options.limit}`);
+  console.log(`Lazy loading: ${options.lazy ? 'enabled' : 'disabled'}`);
 
   const pool = new Pool();
 
@@ -181,6 +348,14 @@ async function main() {
 
     const collectionId = collectionResult.rows[0].id;
 
+    // Lazy load missing shards if enabled
+    if (options.lazy) {
+      const { loaded, skipped } = await lazyLoadMissingShards(pool, collectionId, keywords);
+      if (loaded > 0) {
+        console.log(`Lazy loaded ${loaded} chunks (${skipped} keywords already cached)`);
+      }
+    }
+
     const chunkCount = await pool.query(
       `SELECT COUNT(*) as count FROM rag.chunk ch
        JOIN rag.document d ON d.id = ch.document_id
@@ -191,8 +366,9 @@ async function main() {
     console.log(`\nCollection: sf-housing (${collectionId})`);
     console.log(`Total chunks in database: ${chunkCount.rows[0].count}`);
 
-    if (parseInt(chunkCount.rows[0].count, 10) === 0) {
+    if (parseInt(chunkCount.rows[0].count, 10) === 0 && !options.lazy) {
       console.error('\nNo chunks found. Load data first with: pnpm run load:sample');
+      console.error('Or use --lazy to auto-load from GitHub.');
       process.exit(1);
     }
 

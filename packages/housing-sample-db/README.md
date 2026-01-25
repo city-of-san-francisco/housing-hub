@@ -28,7 +28,7 @@ This database supports **two deployment modes**:
 
 ### Mode 2: PostgreSQL (pgpm)
 
-Compatible with [@sf-bot/rag-core](https://github.com/city-of-san-francisco/sf-bot) for server-side RAG:
+Compatible with [@sf-bot/rag-core](https://github.com/city-of-san-francisco/sf-rag-utils) for server-side RAG:
 
 ```bash
 # Install rag-core first
@@ -164,7 +164,7 @@ pnpm add @city-of-san-francisco/housing-sample-db
 
 ### With sf-docs-embeddings
 
-This package is compatible with the same schema as [@san-francisco/sf-docs-embeddings](https://github.com/city-of-san-francisco/sf-bot/tree/main/packages/sf-docs-embeddings). Both use:
+This package is compatible with the same schema as [@san-francisco/sf-docs-embeddings](https://github.com/city-of-san-francisco/sf-rag-utils/tree/main/packages/sf-docs-embeddings). Both use:
 
 - `@sf-bot/rag-core` for the base schema
 - Same collection/document/chunk structure
