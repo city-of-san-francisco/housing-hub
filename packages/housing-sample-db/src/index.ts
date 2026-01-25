@@ -7,7 +7,7 @@
  * @module @city-of-san-francisco/housing-sample-db
  *
  * @example
- * ```js
+ * ```ts
  * // Import the loader for lazy loading
  * import { HousingRAGLoader } from '@city-of-san-francisco/housing-sample-db';
  *
@@ -22,14 +22,11 @@
  */
 
 import { HousingRAGLoader, getLoader } from './loader.js';
-import manifest from './manifest.json' with { type: 'json' };
-import signature from './signature.json' with { type: 'json' };
+import type { LoaderOptions, ChunkResult, SearchOptions } from './loader.js';
 
 // Re-export loader
 export { HousingRAGLoader, getLoader };
-
-// Export static data
-export { manifest, signature };
+export type { LoaderOptions, ChunkResult, SearchOptions };
 
 // Database metadata
 export const NAMESPACE = 'sf://housing';
@@ -37,10 +34,8 @@ export const SCHEMA_VERSION = '2.0.0';
 
 /**
  * Get the raw GitHub URL for a file in this database
- * @param {string} path - Path relative to repo root
- * @returns {string} Full raw GitHub URL
  */
-export function getRawUrl(path) {
+export function getRawUrl(path: string): string {
   const baseUrl = 'https://raw.githubusercontent.com/city-of-san-francisco/housing-sample-db/main';
   return `${baseUrl}/${path}`;
 }
@@ -52,8 +47,8 @@ export const urls = {
   manifest: getRawUrl('manifest.json'),
   signature: getRawUrl('signature.json'),
   shardIndex: getRawUrl('shards/_index.json'),
-  shard: (keyword) => getRawUrl(`shards/${keyword.toLowerCase().replace(/[^a-z0-9]/g, '')}.json`),
-  chunk: (fileIndex) => getRawUrl(`chunks/${String(fileIndex).padStart(4, '0')}.json`)
+  shard: (keyword: string): string => getRawUrl(`shards/${keyword.toLowerCase().replace(/[^a-z0-9]/g, '')}.json`),
+  chunk: (fileIndex: number): string => getRawUrl(`chunks/${String(fileIndex).padStart(4, '0')}.json`)
 };
 
 /**
@@ -72,28 +67,25 @@ export const sampleQueries = [
 /**
  * Primary routing keywords for this database
  */
-export const routingKeywords = signature.routing?.primary_keywords || [];
+export const routingKeywords: string[] = [];
 
 /**
  * Check if a query should be routed to this database
- * @param {string} query - User query
- * @returns {boolean} True if this database is relevant
  */
-export function shouldRoute(query) {
+export function shouldRoute(query: string): boolean {
   const lowerQuery = query.toLowerCase();
-  const allKeywords = [
-    ...(signature.routing?.primary_keywords || []),
-    ...(signature.routing?.secondary_keywords || [])
+  const housingKeywords = [
+    'eviction', 'rent', 'tenant', 'landlord', 'housing', 'permit',
+    'building', 'violation', 'complaint', 'property', 'apartment',
+    'lease', 'rental', 'zoning', 'ellis', 'seismic'
   ];
 
-  return allKeywords.some(kw => lowerQuery.includes(kw));
+  return housingKeywords.some(kw => lowerQuery.includes(kw));
 }
 
 export default {
   HousingRAGLoader,
   getLoader,
-  manifest,
-  signature,
   urls,
   sampleQueries,
   routingKeywords,

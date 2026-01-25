@@ -4,14 +4,9 @@
   "description": "SF Housing RAG Database - Modular database component for housing data including evictions, permits, complaints, violations, and property records",
   "author": "City of San Francisco <opensource@sfgov.org>",
   "license": "SF",
-  "type": "module",
   "main": "index.js",
-  "exports": {
-    ".": "./index.js",
-    "./manifest": "./manifest.json",
-    "./signature": "./signature.json",
-    "./loader": "./loader.js"
-  },
+  "module": "esm/index.js",
+  "types": "index.d.ts",
   "homepage": "https://github.com/city-of-san-francisco/housing-hub",
   "repository": {
     "type": "git",
@@ -31,18 +26,25 @@
     "deploy/",
     "verify/",
     "revert/",
+    "dist/",
     "manifest.json",
     "signature.json",
-    "loader.js",
-    "index.js",
     "pgpm.plan",
     "*.control",
     "Makefile"
   ],
   "scripts": {
-    "build": "true",
-    "clean": "true",
-    "test": "echo 'Tests not implemented yet'"
+    "copy": "makage assets",
+    "clean": "makage clean",
+    "prepublishOnly": "npm run build",
+    "build": "makage build",
+    "test": "jest",
+    "test:watch": "jest --watchAll",
+    "load:chunks": "npx ts-node scripts/load-chunks.ts",
+    "load:sample": "npx ts-node scripts/load-chunks.ts --limit 5",
+    "load:all": "npx ts-node scripts/load-chunks.ts --all",
+    "rag:query": "npx ts-node scripts/test-rag-query.ts",
+    "rag:test": "npx ts-node scripts/test-rag-query.ts \"What are my rights if I receive an eviction notice?\""
   },
   "keywords": [
     "rag",
@@ -62,8 +64,15 @@
     "@sf-bot/rag-indexes": "0.0.5"
   },
   "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/pg": "^8.0.0",
+    "jest": "^29.0.0",
     "makage": "0.1.9",
-    "pgsql-test": "^2.18.15"
+    "pg": "^8.0.0",
+    "pgsql-test": "^2.18.15",
+    "ts-jest": "^29.0.0",
+    "ts-node": "^10.0.0",
+    "typescript": "^5.0.0"
   },
   "rag": {
     "schema_version": "2.0.0",
