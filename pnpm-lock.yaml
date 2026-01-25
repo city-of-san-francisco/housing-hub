@@ -79,15 +79,18 @@ importers:
 
   packages/housing-sample-db:
     dependencies:
-      '@sf-bot/rag-core':
-        specifier: 0.0.5
-        version: 0.0.5
-      '@sf-bot/rag-functions':
-        specifier: 0.0.5
-        version: 0.0.5
-      '@sf-bot/rag-indexes':
-        specifier: 0.0.5
-        version: 0.0.5
+      '@sf-ai/rag-core':
+        specifier: 0.2.0
+        version: 0.2.0
+      '@sf-ai/rag-functions':
+        specifier: 0.2.0
+        version: 0.2.0
+      '@sf-ai/rag-indexes':
+        specifier: 0.2.0
+        version: 0.2.0
+      '@sf-ai/rag-loader':
+        specifier: 0.2.0
+        version: 0.2.0(pg@8.17.2)
     devDependencies:
       '@types/node':
         specifier: ^20.0.0
@@ -919,6 +922,20 @@ packages:
   '@pkgr/core@0.2.9':
     resolution: {integrity: sha512-QNqXyfVS2wm9hweSYD2O7F0G06uurj9kZ96TRQE5Y9hU7+tgdZwIkbAKc5Ocy1HxEY2kuDQa6cQ1WRs/O5LFKA==}
     engines: {node: ^12.20.0 || ^14.18.0 || >=16.0.0}
+
+  '@sf-ai/rag-core@0.2.0':
+    resolution: {integrity: sha512-G0rcXuEUZB8Bg/uvQyBu4PvlqIALt+W7sxpXPMPUqrrzZ3BunOfsHVrjgbznjDB9+qeAH4wxpTYrLJZh6KZwRw==}
+
+  '@sf-ai/rag-functions@0.2.0':
+    resolution: {integrity: sha512-QHHDlLZYfKq2GL5/pxb8MnJyBsqA8WqeGD7HRxO+rHMI10vQOGhNeX5WT7WSFZUMPKeNDGeD9irPWPs2LwbwHA==}
+
+  '@sf-ai/rag-indexes@0.2.0':
+    resolution: {integrity: sha512-lVciCdgFnMx8YI9RrXzQzKicP0p6LJz086oPugCVTLNHJg5qR5e5zddKNa8Q2vD/sPU9FaCfUqc8rFJ0XLr21Q==}
+
+  '@sf-ai/rag-loader@0.2.0':
+    resolution: {integrity: sha512-oMSIuII2vT11e4dt3b8k0/XE1WccjBVAeXaV2h8dARSqT9lo2trJYRj1Arss6O2tkouQDLnVHPffLQ8FrOBI2Q==}
+    peerDependencies:
+      pg: ^8.0.0
 
   '@sf-bot/rag-core@0.0.5':
     resolution: {integrity: sha512-ulm6K/Grcd7CNMckZSlcbG7AggkGFrRkss2vg0TB2gFodvvePgUB9KxzxQvD4wjWK+VYqlXMdr8W3DKMVNse2Q==}
@@ -5423,6 +5440,16 @@ snapshots:
     optional: true
 
   '@pkgr/core@0.2.9': {}
+
+  '@sf-ai/rag-core@0.2.0': {}
+
+  '@sf-ai/rag-functions@0.2.0': {}
+
+  '@sf-ai/rag-indexes@0.2.0': {}
+
+  '@sf-ai/rag-loader@0.2.0(pg@8.17.2)':
+    dependencies:
+      pg: 8.17.2
 
   '@sf-bot/rag-core@0.0.5': {}
 

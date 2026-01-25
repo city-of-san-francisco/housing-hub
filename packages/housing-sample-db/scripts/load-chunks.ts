@@ -18,7 +18,14 @@ import { readFileSync, readdirSync, existsSync } from 'fs';
 import { join } from 'path';
 import { Pool } from 'pg';
 import { createHash } from 'crypto';
-import HousingRAGLoader, { ChunkFileData } from '../src/loader';
+import {
+  RAGLoader,
+  loadFromRemote as ragLoadFromRemote,
+  ChunkFileData,
+} from '@sf-ai/rag-loader';
+
+const HOUSING_BASE_URL =
+  'https://raw.githubusercontent.com/city-of-san-francisco/housing-hub/main/packages/housing-sample-db';
 
 interface ChunkData {
   content: string;
@@ -87,191 +94,23 @@ function hashContent(content: string): string {
 }
 
 /**
- * Check if a chunk file has already been loaded by looking for documents
- * with a source_uri matching the chunk file pattern.
- */
-async function isChunkFileLoaded(
-  pool: Pool,
-  collectionId: string,
-  chunkFileName: string
-): Promise<boolean> {
-  const result = await pool.query(
-    `SELECT 1 FROM rag.document 
-     WHERE collection_id = $1 
-       AND source_uri LIKE $2
-     LIMIT 1`,
-    [collectionId, `%chunk-file-${chunkFileName.replace('.json', '')}%`]
-  );
-  return result.rows.length > 0;
-}
-
-/**
- * Insert chunks from remote ChunkFileData into PostgreSQL.
- */
-async function insertRemoteChunks(
-  pool: Pool,
-  collectionId: string,
-  chunkFileName: string,
-  data: ChunkFileData,
-  dryRun: boolean
-): Promise<{ documents: number; chunks: number }> {
-  const documentMap = new Map<string, { chunks: Array<{ id: string; data: ChunkFileData['chunks'][string]; index: number }> }>();
-
-  let chunkIndex = 0;
-  for (const [chunkId, chunkData] of Object.entries(data.chunks)) {
-    const docUri = chunkData.doc_uri || `sf://housing/chunk-file-${chunkFileName.replace('.json', '')}`;
-
-    if (!documentMap.has(docUri)) {
-      documentMap.set(docUri, { chunks: [] });
-    }
-
-    documentMap.get(docUri)!.chunks.push({
-      id: chunkId,
-      data: chunkData,
-      index: chunkIndex++,
-    });
-  }
-
-  let documentsInserted = 0;
-  let chunksInserted = 0;
-
-  for (const [docUri, docData] of documentMap) {
-    const contentHash = hashContent(docUri + '-' + chunkFileName);
-    const firstChunk = docData.chunks[0];
-    const metadata = firstChunk?.data.metadata || {};
-
-    if (dryRun) {
-      console.log(`  Would insert document: ${docUri} with ${docData.chunks.length} chunks`);
-      documentsInserted++;
-      chunksInserted += docData.chunks.length;
-      continue;
-    }
-
-    const docResult = await pool.query(
-      `INSERT INTO rag.document (collection_id, source_uri, source_type, content, content_hash, metadata, status)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
-       ON CONFLICT (collection_id, content_hash) DO UPDATE SET updated_at = now()
-       RETURNING id`,
-      [
-        collectionId,
-        docUri,
-        'json',
-        `Housing data from ${docUri}`,
-        contentHash,
-        JSON.stringify(metadata),
-        'chunked',
-      ]
-    );
-
-    const documentId = docResult.rows[0].id;
-    documentsInserted++;
-
-    for (const chunk of docData.chunks) {
-      await pool.query(
-        `INSERT INTO rag.chunk (document_id, content, chunk_index, start_offset, end_offset, token_count, metadata)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)
-         ON CONFLICT (document_id, chunk_index) DO UPDATE SET
-           content = EXCLUDED.content,
-           metadata = EXCLUDED.metadata`,
-        [
-          documentId,
-          chunk.data.content,
-          chunk.index,
-          0,
-          chunk.data.content.length,
-          chunk.data.token_count || 250,
-          JSON.stringify({
-            chunk_id: chunk.id,
-            keywords: chunk.data.keywords,
-            source_metadata: chunk.data.metadata,
-          }),
-        ]
-      );
-      chunksInserted++;
-    }
-  }
-
-  return { documents: documentsInserted, chunks: chunksInserted };
-}
-
-/**
  * Load chunks from GitHub by fetching shards for the given keywords,
  * then loading the referenced chunk files.
+ * Uses @sf-ai/rag-loader for the heavy lifting.
  */
 async function loadFromRemote(
   pool: Pool,
   collectionId: string,
   keywords: string[],
   dryRun: boolean
-): Promise<{ documents: number; chunks: number; filesLoaded: string[] }> {
-  const loader = new HousingRAGLoader();
-  
-  console.log(`\nFetching shards for keywords: ${keywords.join(', ')}`);
-  
-  // Collect all unique chunk files referenced by the shards
-  const chunkFilesToLoad = new Set<string>();
-  
-  for (const keyword of keywords) {
-    console.log(`  Loading shard: ${keyword}...`);
-    const shard = await loader.loadShard(keyword);
-    
-    if (!shard) {
-      console.log(`    No shard found for "${keyword}"`);
-      continue;
-    }
-    
-    console.log(`    Found ${shard.chunk_count} chunks in shard`);
-    
-    // Extract chunk file references from shard
-    for (const chunk of shard.chunks || []) {
-      if (chunk.content_url) {
-        const [filePath] = chunk.content_url.split('#');
-        const fileName = filePath.replace('chunks/', '');
-        chunkFilesToLoad.add(fileName);
-      }
-    }
+): Promise<{ loaded: number; skipped: number; filesLoaded: string[] }> {
+  if (dryRun) {
+    console.log('Dry run mode - would load shards for:', keywords.join(', '));
+    return { loaded: 0, skipped: 0, filesLoaded: [] };
   }
-  
-  console.log(`\nFound ${chunkFilesToLoad.size} unique chunk file(s) to load`);
-  
-  let totalDocuments = 0;
-  let totalChunks = 0;
-  const filesLoaded: string[] = [];
-  
-  for (const fileName of chunkFilesToLoad) {
-    // Check if already loaded
-    const alreadyLoaded = await isChunkFileLoaded(pool, collectionId, fileName);
-    if (alreadyLoaded) {
-      console.log(`  Skipping ${fileName} (already loaded)`);
-      continue;
-    }
-    
-    console.log(`  Fetching ${fileName} from GitHub...`);
-    
-    try {
-      const chunkData = await loader.loadChunkFile(fileName);
-      const chunkCount = Object.keys(chunkData.chunks || {}).length;
-      console.log(`    Loaded ${chunkCount} chunks from file`);
-      
-      const { documents, chunks } = await insertRemoteChunks(
-        pool,
-        collectionId,
-        fileName,
-        chunkData,
-        dryRun
-      );
-      
-      totalDocuments += documents;
-      totalChunks += chunks;
-      filesLoaded.push(fileName);
-      
-      console.log(`    Inserted ${documents} documents, ${chunks} chunks`);
-    } catch (err) {
-      console.error(`    Error loading ${fileName}:`, err);
-    }
-  }
-  
-  return { documents: totalDocuments, chunks: totalChunks, filesLoaded };
+
+  const loader = new RAGLoader({ baseUrl: HOUSING_BASE_URL });
+  return ragLoadFromRemote(loader, pool, collectionId, keywords, 'sf://housing');
 }
 
 async function loadChunkFile(
@@ -404,20 +243,21 @@ async function main() {
     let totalChunks = 0;
 
     if (options.remote) {
-      // Remote loading from GitHub
-      const { documents, chunks, filesLoaded } = await loadFromRemote(
+      // Remote loading from GitHub using @sf-ai/rag-loader
+      const result = await loadFromRemote(
         pool,
         collectionId,
         options.keywords,
         options.dryRun
       );
-      totalDocuments = documents;
-      totalChunks = chunks;
-      
+
       console.log('\n================================');
-      console.log(`Total: ${totalDocuments} documents, ${totalChunks} chunks`);
-      console.log(`Files loaded: ${filesLoaded.length > 0 ? filesLoaded.join(', ') : '(none - all already loaded)'}`);
-    } else {
+      console.log(`Total chunks loaded: ${result.loaded}`);
+      console.log(`Files skipped (already loaded): ${result.skipped}`);
+      console.log(
+        `Files loaded: ${result.filesLoaded.length > 0 ? result.filesLoaded.join(', ') : '(none - all already loaded)'}`
+      );
+    }else {
       // Local file loading
       if (!existsSync(chunksDir)) {
         console.error(`Error: Chunks directory not found: ${chunksDir}`);

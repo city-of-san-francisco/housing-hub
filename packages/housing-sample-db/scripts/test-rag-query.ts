@@ -15,8 +15,14 @@
  */
 
 import { Pool } from 'pg';
-import HousingRAGLoader, { ChunkFileData } from '../src/loader';
-import { createHash } from 'crypto';
+import {
+  RAGLoader,
+  lazyLoadMissingShards as ragLazyLoadMissingShards,
+  searchByKeywords as ragSearchByKeywords,
+} from '@sf-ai/rag-loader';
+
+const HOUSING_BASE_URL =
+  'https://raw.githubusercontent.com/city-of-san-francisco/housing-hub/main/packages/housing-sample-db';
 
 interface QueryOptions {
   limit: number;
@@ -78,168 +84,22 @@ function tokenize(query: string): string[] {
     .filter(word => word.length >= 3);
 }
 
-function hashContent(content: string): string {
-  return 'sha256:' + createHash('sha256').update(content).digest('hex').slice(0, 16);
-}
-
-/**
- * Get keywords that have cached chunks in the database.
- */
-async function getCachedKeywords(
-  pool: Pool,
-  collectionId: string
-): Promise<Set<string>> {
-  const result = await pool.query(
-    `SELECT DISTINCT kw
-     FROM rag.chunk ch
-     JOIN rag.document d ON d.id = ch.document_id,
-     LATERAL jsonb_array_elements_text(ch.metadata->'keywords') AS kw
-     WHERE d.collection_id = $1`,
-    [collectionId]
-  );
-  return new Set(result.rows.map(r => r.kw));
-}
-
-/**
- * Insert chunks from remote ChunkFileData into PostgreSQL.
- */
-async function insertRemoteChunks(
-  pool: Pool,
-  collectionId: string,
-  chunkFileName: string,
-  data: ChunkFileData
-): Promise<{ documents: number; chunks: number }> {
-  const documentMap = new Map<string, { chunks: Array<{ id: string; data: ChunkFileData['chunks'][string]; index: number }> }>();
-
-  let chunkIndex = 0;
-  for (const [chunkId, chunkData] of Object.entries(data.chunks)) {
-    const docUri = chunkData.doc_uri || `sf://housing/chunk-file-${chunkFileName.replace('.json', '')}`;
-
-    if (!documentMap.has(docUri)) {
-      documentMap.set(docUri, { chunks: [] });
-    }
-
-    documentMap.get(docUri)!.chunks.push({
-      id: chunkId,
-      data: chunkData,
-      index: chunkIndex++,
-    });
-  }
-
-  let documentsInserted = 0;
-  let chunksInserted = 0;
-
-  for (const [docUri, docData] of documentMap) {
-    const contentHash = hashContent(docUri + '-' + chunkFileName);
-    const firstChunk = docData.chunks[0];
-    const metadata = firstChunk?.data.metadata || {};
-
-    const docResult = await pool.query(
-      `INSERT INTO rag.document (collection_id, source_uri, source_type, content, content_hash, metadata, status)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
-       ON CONFLICT (collection_id, content_hash) DO UPDATE SET updated_at = now()
-       RETURNING id`,
-      [
-        collectionId,
-        docUri,
-        'json',
-        `Housing data from ${docUri}`,
-        contentHash,
-        JSON.stringify(metadata),
-        'chunked',
-      ]
-    );
-
-    const documentId = docResult.rows[0].id;
-    documentsInserted++;
-
-    for (const chunk of docData.chunks) {
-      await pool.query(
-        `INSERT INTO rag.chunk (document_id, content, chunk_index, start_offset, end_offset, token_count, metadata)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)
-         ON CONFLICT (document_id, chunk_index) DO UPDATE SET
-           content = EXCLUDED.content,
-           metadata = EXCLUDED.metadata`,
-        [
-          documentId,
-          chunk.data.content,
-          chunk.index,
-          0,
-          chunk.data.content.length,
-          chunk.data.token_count || 250,
-          JSON.stringify({
-            chunk_id: chunk.id,
-            keywords: chunk.data.keywords,
-            source_metadata: chunk.data.metadata,
-          }),
-        ]
-      );
-      chunksInserted++;
-    }
-  }
-
-  return { documents: documentsInserted, chunks: chunksInserted };
-}
-
 /**
  * Lazy load missing shards from GitHub for the given keywords.
+ * Uses @sf-ai/rag-loader for the heavy lifting.
  */
 async function lazyLoadMissingShards(
   pool: Pool,
   collectionId: string,
   keywords: string[]
 ): Promise<{ loaded: number; skipped: number }> {
-  const loader = new HousingRAGLoader();
-  const cachedKeywords = await getCachedKeywords(pool, collectionId);
-  
-  // Find keywords that don't have any cached chunks
-  const missingKeywords = keywords.filter(k => !cachedKeywords.has(k));
-  
-  if (missingKeywords.length === 0) {
-    return { loaded: 0, skipped: keywords.length };
-  }
-  
-  console.log(`\nLazy loading shards for: ${missingKeywords.join(', ')}`);
-  
-  // Collect all unique chunk files referenced by the shards
-  const chunkFilesToLoad = new Set<string>();
-  
-  for (const keyword of missingKeywords) {
-    const shard = await loader.loadShard(keyword);
-    if (!shard) continue;
-    
-    for (const chunk of shard.chunks || []) {
-      if (chunk.content_url) {
-        const [filePath] = chunk.content_url.split('#');
-        const fileName = filePath.replace('chunks/', '');
-        chunkFilesToLoad.add(fileName);
-      }
-    }
-  }
-  
-  let totalChunks = 0;
-  
-  for (const fileName of chunkFilesToLoad) {
-    try {
-      console.log(`  Fetching ${fileName} from GitHub...`);
-      const chunkData = await loader.loadChunkFile(fileName);
-      const { chunks } = await insertRemoteChunks(pool, collectionId, fileName, chunkData);
-      totalChunks += chunks;
-      console.log(`    Loaded ${chunks} chunks`);
-    } catch (err) {
-      console.error(`    Error loading ${fileName}:`, err);
-    }
-  }
-  
-  return { loaded: totalChunks, skipped: keywords.length - missingKeywords.length };
+  const loader = new RAGLoader({ baseUrl: HOUSING_BASE_URL });
+  return ragLazyLoadMissingShards(loader, pool, collectionId, keywords, 'sf://housing');
 }
 
 /**
  * Search chunks by querying the pre-extracted keywords in metadata.
- * 
- * The source data has keywords already extracted and stored in metadata->'keywords'.
- * Using jsonb operators (?|) is more efficient than ILIKE on content and ensures
- * consistency with the indexed keywords.
+ * Uses @sf-ai/rag-loader for the heavy lifting.
  */
 async function searchByKeywords(
   pool: Pool,
@@ -247,34 +107,14 @@ async function searchByKeywords(
   keywords: string[],
   limit: number
 ): Promise<ChunkResult[]> {
-  const result = await pool.query(
-    `SELECT 
-      ch.id as chunk_id,
-      ch.content,
-      ch.token_count,
-      ch.metadata->'keywords' as keywords,
-      d.source_uri as document_uri,
-      (
-        SELECT COUNT(*)::float / $2::float
-        FROM jsonb_array_elements_text(ch.metadata->'keywords') kw
-        WHERE kw = ANY($3::text[])
-      ) as relevance_score
-    FROM rag.chunk ch
-    JOIN rag.document d ON d.id = ch.document_id
-    WHERE d.collection_id = $1
-      AND ch.metadata->'keywords' ?| $3::text[]
-    ORDER BY relevance_score DESC, ch.token_count DESC
-    LIMIT $4`,
-    [collectionId, keywords.length, keywords, limit]
-  );
-
-  return result.rows.map(row => ({
+  const results = await ragSearchByKeywords(pool, collectionId, keywords, limit);
+  return results.map((row) => ({
     chunk_id: row.chunk_id,
     content: row.content,
-    token_count: row.token_count,
-    keywords: row.keywords || [],
-    document_uri: row.document_uri,
-    relevance_score: parseFloat(row.relevance_score) || 0,
+    token_count: 0, // Not returned by ragSearchByKeywords
+    keywords: (row.metadata?.keywords as string[]) || [],
+    document_uri: row.document_id,
+    relevance_score: row.match_count / keywords.length,
   }));
 }
 
