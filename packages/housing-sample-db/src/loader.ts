@@ -5,7 +5,7 @@
  * Designed for browser/mobile clients that need minimal bandwidth.
  *
  * @example
- * ```js
+ * ```ts
  * import { HousingRAGLoader } from '@city-of-san-francisco/housing-sample-db/loader';
  *
  * const loader = new HousingRAGLoader();
@@ -15,11 +15,88 @@
 
 const DEFAULT_BASE_URL = 'https://raw.githubusercontent.com/city-of-san-francisco/housing-sample-db/main';
 
+export interface LoaderOptions {
+  baseUrl?: string;
+  cacheTimeout?: number;
+}
+
+export interface ChunkResult {
+  id: string;
+  score: number;
+  preview?: string;
+  content_url?: string;
+  content?: string;
+  metadata?: Record<string, unknown>;
+  keywords?: string[];
+}
+
+export interface ShardData {
+  keyword: string;
+  chunk_count: number;
+  chunks: Array<{
+    id: string;
+    score: number;
+    preview?: string;
+    content_url?: string;
+    metadata?: Record<string, unknown>;
+  }>;
+}
+
+export interface ChunkFileData {
+  shard_index: number;
+  chunks: Record<string, {
+    content: string;
+    doc_uri: string;
+    keywords: string[];
+    metadata: Record<string, unknown>;
+    token_count: number;
+  }>;
+}
+
+export interface ManifestData {
+  schema_version: string;
+  repo_id: string;
+  org: string;
+  namespace: string;
+  stats?: {
+    total_chunks: number;
+    total_shards: number;
+    full_shards_available: number;
+    avg_chunk_tokens: number;
+  };
+  sync?: {
+    last_sync: string;
+  };
+  topic?: Record<string, unknown>;
+  embeddings?: Record<string, unknown>;
+}
+
+export interface ShardIndexData {
+  total_shards: number;
+  keywords: string[];
+}
+
+export interface SearchOptions {
+  limit?: number;
+  loadContent?: boolean;
+}
+
+interface CacheEntry<T> {
+  data: T;
+  timestamp: number;
+}
+
 /**
  * Lazy loader for SF Housing RAG database
  */
 export class HousingRAGLoader {
-  constructor(options = {}) {
+  private baseUrl: string;
+  private cache: Map<string, CacheEntry<unknown>>;
+  private cacheTimeout: number;
+  private manifest: ManifestData | null;
+  private shardIndex: ShardIndexData | null;
+
+  constructor(options: LoaderOptions = {}) {
     this.baseUrl = options.baseUrl || DEFAULT_BASE_URL;
     this.cache = new Map();
     this.cacheTimeout = options.cacheTimeout || 15 * 60 * 1000; // 15 minutes
@@ -30,15 +107,15 @@ export class HousingRAGLoader {
   /**
    * Get the base URL for raw GitHub content
    */
-  getBaseUrl() {
+  getBaseUrl(): string {
     return this.baseUrl;
   }
 
   /**
    * Fetch with caching
    */
-  async fetchWithCache(url) {
-    const cached = this.cache.get(url);
+  private async fetchWithCache<T>(url: string): Promise<T> {
+    const cached = this.cache.get(url) as CacheEntry<T> | undefined;
     if (cached && Date.now() - cached.timestamp < this.cacheTimeout) {
       return cached.data;
     }
@@ -48,7 +125,7 @@ export class HousingRAGLoader {
       throw new Error(`Failed to fetch ${url}: ${response.status}`);
     }
 
-    const data = await response.json();
+    const data = await response.json() as T;
     this.cache.set(url, { data, timestamp: Date.now() });
     return data;
   }
@@ -56,33 +133,31 @@ export class HousingRAGLoader {
   /**
    * Load the manifest
    */
-  async loadManifest() {
+  async loadManifest(): Promise<ManifestData> {
     if (this.manifest) return this.manifest;
-    this.manifest = await this.fetchWithCache(`${this.baseUrl}/manifest.json`);
+    this.manifest = await this.fetchWithCache<ManifestData>(`${this.baseUrl}/manifest.json`);
     return this.manifest;
   }
 
   /**
    * Load the shard index
    */
-  async loadShardIndex() {
+  async loadShardIndex(): Promise<ShardIndexData> {
     if (this.shardIndex) return this.shardIndex;
-    this.shardIndex = await this.fetchWithCache(`${this.baseUrl}/shards/_index.json`);
+    this.shardIndex = await this.fetchWithCache<ShardIndexData>(`${this.baseUrl}/shards/_index.json`);
     return this.shardIndex;
   }
 
   /**
    * Load a keyword shard
-   * @param {string} keyword - The keyword to load
-   * @returns {Promise<object|null>} The shard data or null if not found
    */
-  async loadShard(keyword) {
+  async loadShard(keyword: string): Promise<ShardData | null> {
     const safeKeyword = keyword.toLowerCase().replace(/[^a-z0-9]/g, '');
     if (safeKeyword.length < 3) return null;
 
     try {
-      return await this.fetchWithCache(`${this.baseUrl}/shards/${safeKeyword}.json`);
-    } catch (e) {
+      return await this.fetchWithCache<ShardData>(`${this.baseUrl}/shards/${safeKeyword}.json`);
+    } catch {
       // Shard doesn't exist for this keyword
       return null;
     }
@@ -90,31 +165,24 @@ export class HousingRAGLoader {
 
   /**
    * Load multiple shards in parallel
-   * @param {string[]} keywords - Keywords to load
-   * @returns {Promise<object[]>} Array of shard data
    */
-  async loadShards(keywords) {
+  async loadShards(keywords: string[]): Promise<ShardData[]> {
     const promises = keywords.map(kw => this.loadShard(kw));
     const results = await Promise.all(promises);
-    return results.filter(Boolean);
+    return results.filter((r): r is ShardData => r !== null);
   }
 
   /**
    * Load a chunk file
-   * @param {string} chunkFile - The chunk file name (e.g., "0042.json")
-   * @returns {Promise<object>} The chunk data
    */
-  async loadChunkFile(chunkFile) {
-    return await this.fetchWithCache(`${this.baseUrl}/chunks/${chunkFile}`);
+  async loadChunkFile(chunkFile: string): Promise<ChunkFileData> {
+    return await this.fetchWithCache<ChunkFileData>(`${this.baseUrl}/chunks/${chunkFile}`);
   }
 
   /**
    * Load a specific chunk by ID
-   * @param {string} chunkId - The chunk ID
-   * @param {string} contentUrl - The content URL from shard (e.g., "chunks/0042.json#chunk-id")
-   * @returns {Promise<object|null>} The chunk content
    */
-  async loadChunk(chunkId, contentUrl) {
+  async loadChunk(chunkId: string, contentUrl: string): Promise<ChunkFileData['chunks'][string] | null> {
     const [filePath] = contentUrl.split('#');
     const fileName = filePath.replace('chunks/', '');
 
@@ -124,11 +192,8 @@ export class HousingRAGLoader {
 
   /**
    * Search for chunks matching keywords (Tier 1 - keyword search)
-   * @param {string[]} keywords - Keywords to search for
-   * @param {object} options - Search options
-   * @returns {Promise<object[]>} Ranked search results
    */
-  async search(keywords, options = {}) {
+  async search(keywords: string[], options: SearchOptions = {}): Promise<ChunkResult[]> {
     const { limit = 10, loadContent = false } = options;
 
     // Load all relevant shards
@@ -139,8 +204,8 @@ export class HousingRAGLoader {
     }
 
     // Merge results from all shards
-    const chunkScores = new Map();
-    const chunkData = new Map();
+    const chunkScores = new Map<string, number>();
+    const chunkData = new Map<string, ChunkResult>();
 
     for (const shard of shards) {
       for (const chunk of shard.chunks || []) {
@@ -149,20 +214,26 @@ export class HousingRAGLoader {
         chunkScores.set(chunk.id, existing + chunk.score);
 
         // Keep the best metadata
-        if (!chunkData.has(chunk.id) || chunk.score > (chunkData.get(chunk.id).score || 0)) {
-          chunkData.set(chunk.id, chunk);
+        if (!chunkData.has(chunk.id) || chunk.score > (chunkData.get(chunk.id)?.score || 0)) {
+          chunkData.set(chunk.id, {
+            id: chunk.id,
+            score: chunk.score,
+            preview: chunk.preview,
+            content_url: chunk.content_url,
+            metadata: chunk.metadata,
+          });
         }
       }
     }
 
     // Sort by combined score
-    const ranked = Array.from(chunkScores.entries())
+    const ranked: ChunkResult[] = Array.from(chunkScores.entries())
       .sort((a, b) => b[1] - a[1])
       .slice(0, limit)
       .map(([id, score]) => ({
+        ...chunkData.get(id)!,
         id,
         score,
-        ...chunkData.get(id)
       }));
 
     // Optionally load full content
@@ -184,10 +255,8 @@ export class HousingRAGLoader {
 
   /**
    * Tokenize a query string into keywords
-   * @param {string} query - The query string
-   * @returns {string[]} Extracted keywords
    */
-  tokenize(query) {
+  tokenize(query: string): string[] {
     const stopWords = new Set([
       'the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for',
       'of', 'with', 'by', 'from', 'as', 'is', 'was', 'are', 'were', 'be',
@@ -205,20 +274,22 @@ export class HousingRAGLoader {
 
   /**
    * Search using a natural language query
-   * @param {string} query - Natural language query
-   * @param {object} options - Search options
-   * @returns {Promise<object[]>} Search results
    */
-  async query(query, options = {}) {
+  async query(query: string, options: SearchOptions = {}): Promise<ChunkResult[]> {
     const keywords = this.tokenize(query);
     return this.search(keywords, options);
   }
 
   /**
    * Get database statistics
-   * @returns {Promise<object>} Database stats
    */
-  async getStats() {
+  async getStats(): Promise<{
+    totalChunks: number;
+    totalShards: number;
+    lastSync: string | null;
+    topic: Record<string, unknown>;
+    embeddings: Record<string, unknown>;
+  }> {
     const manifest = await this.loadManifest();
     const shardIndex = await this.loadShardIndex();
 
@@ -234,7 +305,7 @@ export class HousingRAGLoader {
   /**
    * Clear the cache
    */
-  clearCache() {
+  clearCache(): void {
     this.cache.clear();
     this.manifest = null;
     this.shardIndex = null;
@@ -242,9 +313,8 @@ export class HousingRAGLoader {
 
   /**
    * Preload common shards for faster queries
-   * @param {string[]} keywords - Keywords to preload
    */
-  async preload(keywords = []) {
+  async preload(keywords: string[] = []): Promise<void> {
     await this.loadManifest();
     await this.loadShardIndex();
 
@@ -257,9 +327,9 @@ export class HousingRAGLoader {
 /**
  * Create a singleton loader instance
  */
-let defaultLoader = null;
+let defaultLoader: HousingRAGLoader | null = null;
 
-export function getLoader(options = {}) {
+export function getLoader(options: LoaderOptions = {}): HousingRAGLoader {
   if (!defaultLoader) {
     defaultLoader = new HousingRAGLoader(options);
   }
