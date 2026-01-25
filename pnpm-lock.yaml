@@ -77,6 +77,26 @@ importers:
         version: 2.26.1
     publishDirectory: dist
 
+  packages/housing-sample-db:
+    dependencies:
+      '@sf-bot/rag-core':
+        specifier: 0.0.5
+        version: 0.0.5
+      '@sf-bot/rag-functions':
+        specifier: 0.0.5
+        version: 0.0.5
+      '@sf-bot/rag-indexes':
+        specifier: 0.0.5
+        version: 0.0.5
+    devDependencies:
+      makage:
+        specifier: 0.1.9
+        version: 0.1.9
+      pgsql-test:
+        specifier: ^2.18.15
+        version: 2.26.1
+    publishDirectory: dist
+
 packages:
 
   '@babel/code-frame@7.28.6':

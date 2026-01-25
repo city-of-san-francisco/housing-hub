@@ -1,0 +1,13 @@
+node_modules/
+.DS_Store
+*.log
+.env
+.env.local
+dist/
+coverage/
+.nyc_output/
+*.tgz
+
+# Embeddings (generated separately, too large for git)
+embeddings/vectors.npy
+embeddings/vectors.index
