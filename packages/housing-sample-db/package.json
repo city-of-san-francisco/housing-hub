@@ -43,8 +43,10 @@
     "load:chunks": "npx ts-node scripts/load-chunks.ts",
     "load:sample": "npx ts-node scripts/load-chunks.ts --limit 5",
     "load:all": "npx ts-node scripts/load-chunks.ts --all",
+    "load:remote": "npx ts-node scripts/load-chunks.ts --remote",
     "rag:query": "npx ts-node scripts/test-rag-query.ts",
-    "rag:test": "npx ts-node scripts/test-rag-query.ts \"What are my rights if I receive an eviction notice?\""
+    "rag:test": "npx ts-node scripts/test-rag-query.ts \"What are my rights if I receive an eviction notice?\"",
+    "rag:lazy": "npx ts-node scripts/test-rag-query.ts --lazy"
   },
   "keywords": [
     "rag",
