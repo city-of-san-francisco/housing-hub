@@ -1,0 +1,605 @@
+@import "tailwindcss";
+
+/* ================================
+   SF NATURE + SPACEPUNK THEME
+   Golden Gate Bridge Red + Teal + Nature
+   ================================ */
+
+:root {
+  /* Core backgrounds - Deep space with organic warmth */
+  --background: #0c1014;
+  --background-secondary: #111a1f;
+  --foreground: #f5f7f6;
+
+  /* Golden Gate Bridge International Orange/Red */
+  --bridge-red: #c4451c;
+  --bridge-red-light: #e65c2e;
+  --bridge-red-dim: #8f3214;
+  --bridge-red-glow: rgba(196, 69, 28, 0.4);
+
+  /* Light Teal - Pacific Ocean */
+  --teal: #2dd4bf;
+  --teal-light: #5eead4;
+  --teal-dim: #14b8a6;
+  --teal-glow: rgba(45, 212, 191, 0.4);
+
+  /* Nature Greens - Marin Headlands */
+  --nature-green: #22c55e;
+  --nature-green-light: #4ade80;
+  --nature-green-dim: #16a34a;
+  --nature-moss: #84cc16;
+  --nature-forest: #15803d;
+
+  /* Spacepunk accents */
+  --space-purple: #8b5cf6;
+  --space-indigo: #6366f1;
+  --nebula-pink: #ec4899;
+
+  /* Gradient stops */
+  --gradient-start: var(--bridge-red);
+  --gradient-mid: var(--teal);
+  --gradient-end: var(--nature-green);
+
+  /* UI elements - better contrast */
+  --card-bg: rgba(17, 26, 31, 0.9);
+  --card-bg-solid: #111a1f;
+  --card-border: rgba(45, 212, 191, 0.25);
+  --card-border-hover: rgba(196, 69, 28, 0.6);
+
+  /* Glass morphism - better contrast */
+  --glass-bg: rgba(17, 26, 31, 0.85);
+  --glass-border: rgba(255, 255, 255, 0.12);
+
+  /* Text - High contrast */
+  --text-primary: #ffffff;
+  --text-secondary: #b8c5d3;
+  --text-muted: #7a8a9a;
+
+  /* Glow effects */
+  --glow-red: 0 0 20px var(--bridge-red-glow);
+  --glow-teal: 0 0 20px var(--teal-glow);
+  --glow-green: 0 0 20px rgba(34, 197, 94, 0.4);
+
+  /* Semantic */
+  --primary: var(--bridge-red);
+  --primary-hover: var(--bridge-red-light);
+  --border: var(--card-border);
+  --muted: var(--text-muted);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-background-secondary: var(--background-secondary);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-card-bg: var(--card-bg);
+  --color-card-bg-solid: var(--card-bg-solid);
+  --color-card-border: var(--card-border);
+  --color-card-border-hover: var(--card-border-hover);
+  --color-glass-bg: var(--glass-bg);
+  --color-glass-border: var(--glass-border);
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+  --color-bridge-red: var(--bridge-red);
+  --color-bridge-red-light: var(--bridge-red-light);
+  --color-teal: var(--teal);
+  --color-teal-light: var(--teal-light);
+  --color-nature-green: var(--nature-green);
+  --color-nature-moss: var(--nature-moss);
+  --color-space-purple: var(--space-purple);
+  --color-nebula-pink: var(--nebula-pink);
+  --color-neon-pink: var(--bridge-red);
+  --color-neon-purple: var(--teal);
+  --color-neon-cyan: var(--nature-green);
+  --color-border: var(--border);
+  --color-muted: var(--muted);
+  --font-heading: var(--font-heading);
+  --font-body: var(--font-body);
+  --font-sans: var(--font-body);
+  --font-mono: var(--font-body);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-body), system-ui, -apple-system, sans-serif;
+}
+
+/* Luxury heading styles */
+h1, h2, h3, h4, h5, h6, .font-heading {
+  font-family: var(--font-heading), Georgia, serif;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+/* ================================
+   ANIMATED GRADIENT BACKGROUND
+   Nature + Space fusion
+   ================================ */
+
+.cyber-gradient-bg {
+  background:
+    radial-gradient(ellipse at 10% 90%, rgba(34, 197, 94, 0.08) 0%, transparent 40%),
+    radial-gradient(ellipse at 90% 10%, rgba(196, 69, 28, 0.1) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 50%, rgba(45, 212, 191, 0.05) 0%, transparent 60%),
+    radial-gradient(ellipse at 80% 80%, rgba(139, 92, 246, 0.05) 0%, transparent 40%),
+    var(--background);
+}
+
+.cyber-gradient-animated {
+  background-size: 400% 400%;
+  animation: gradient-shift 20s ease infinite;
+}
+
+@keyframes gradient-shift {
+  0%, 100% { background-position: 0% 50%; }
+  25% { background-position: 50% 100%; }
+  50% { background-position: 100% 50%; }
+  75% { background-position: 50% 0%; }
+}
+
+/* ================================
+   GLASS MORPHISM CARDS
+   ================================ */
+
+.glass-card {
+  background: var(--glass-bg);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--glass-border);
+  border-radius: 24px;
+}
+
+.glass-card-hover {
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.glass-card-hover:hover {
+  border-color: var(--card-border-hover);
+  box-shadow: var(--glow-red);
+}
+
+/* ================================
+   NEON GLOW EFFECTS
+   ================================ */
+
+.glow-pink, .glow-red {
+  box-shadow: var(--glow-red);
+}
+
+.glow-purple, .glow-teal {
+  box-shadow: var(--glow-teal);
+}
+
+.glow-cyan, .glow-green {
+  box-shadow: var(--glow-green);
+}
+
+.text-glow-red {
+  text-shadow: 0 0 20px var(--bridge-red-glow);
+}
+
+.text-glow-teal {
+  text-shadow: 0 0 20px var(--teal-glow);
+}
+
+/* ================================
+   GRADIENT TEXT
+   ================================ */
+
+.gradient-text {
+  background: linear-gradient(135deg, var(--bridge-red) 0%, var(--teal) 50%, var(--nature-green) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.gradient-text-pink-purple, .gradient-text-red-teal {
+  background: linear-gradient(135deg, var(--bridge-red) 0%, var(--teal) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.gradient-text-nature {
+  background: linear-gradient(135deg, var(--teal) 0%, var(--nature-green) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* ================================
+   GRADIENT BUTTONS
+   ================================ */
+
+.gradient-button {
+  background: linear-gradient(135deg, var(--bridge-red) 0%, var(--bridge-red-light) 100%);
+  border: none;
+  border-radius: 16px;
+  color: white;
+  font-weight: 500;
+  font-family: var(--font-body);
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.gradient-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 32px var(--bridge-red-glow);
+}
+
+.gradient-button:active {
+  transform: translateY(0);
+}
+
+.gradient-button-outline {
+  background: transparent;
+  border: 1px solid var(--bridge-red);
+  border-radius: 16px;
+  color: var(--bridge-red);
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.gradient-button-outline:hover {
+  background: rgba(196, 69, 28, 0.1);
+  box-shadow: var(--glow-red);
+}
+
+/* ================================
+   ANIMATED MIC BUTTON STATES
+   ================================ */
+
+.mic-button-idle {
+  background: linear-gradient(135deg, var(--bridge-red) 0%, var(--bridge-red-light) 100%);
+  box-shadow: 0 8px 32px var(--bridge-red-glow);
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.mic-button-idle:hover {
+  transform: scale(1.05);
+  box-shadow: 0 16px 48px var(--bridge-red-glow);
+}
+
+.mic-button-listening {
+  animation: pulse-glow-nature 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse-glow-nature {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(196, 69, 28, 0.6), 0 0 40px var(--bridge-red-glow);
+  }
+  50% {
+    box-shadow: 0 0 0 24px rgba(196, 69, 28, 0), 0 0 60px var(--teal-glow);
+  }
+}
+
+.mic-button-processing {
+  animation: processing-nature 2s linear infinite;
+}
+
+@keyframes processing-nature {
+  0% { filter: hue-rotate(0deg); }
+  100% { filter: hue-rotate(360deg); }
+}
+
+/* ================================
+   CHAT BUBBLES
+   ================================ */
+
+.chat-bubble-user {
+  background: linear-gradient(135deg, var(--bridge-red) 0%, var(--bridge-red-light) 100%);
+  border-radius: 24px 24px 8px 24px;
+  color: white;
+}
+
+.chat-bubble-assistant {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 24px 24px 24px 8px;
+  backdrop-filter: blur(12px);
+}
+
+/* ================================
+   STREAMING TEXT ANIMATION
+   ================================ */
+
+.streaming-text {
+  animation: text-fade-in 0.3s ease;
+}
+
+@keyframes text-fade-in {
+  from { opacity: 0.5; }
+  to { opacity: 1; }
+}
+
+.streaming-cursor::after {
+  content: '|';
+  animation: cursor-blink 0.8s ease-in-out infinite;
+  color: var(--bridge-red);
+  margin-left: 2px;
+}
+
+@keyframes cursor-blink {
+  0%, 50% { opacity: 1; }
+  51%, 100% { opacity: 0; }
+}
+
+/* ================================
+   FEATURE CARDS
+   ================================ */
+
+.feature-card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 20px;
+  padding: 20px;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.feature-card:hover {
+  border-color: var(--card-border-hover);
+  transform: translateY(-4px);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4), var(--glow-red);
+}
+
+/* ================================
+   INPUT FIELDS
+   ================================ */
+
+.cyber-input {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.cyber-input:focus {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.15);
+  outline: none;
+}
+
+.cyber-input::placeholder {
+  color: var(--text-muted);
+}
+
+/* ================================
+   SEARCH BAR
+   ================================ */
+
+.search-bar {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 9999px;
+  backdrop-filter: blur(12px);
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.search-bar:focus-within {
+  border-color: var(--teal);
+  box-shadow: var(--glow-teal);
+}
+
+/* ================================
+   HISTORY LIST
+   ================================ */
+
+.history-item {
+  display: flex;
+  align-items: center;
+  padding: 16px;
+  border-radius: 16px;
+  transition: all 0.3s ease;
+}
+
+.history-item:hover {
+  background: rgba(196, 69, 28, 0.06);
+}
+
+.history-item-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+}
+
+/* ================================
+   NATURE DECORATIVE ELEMENTS
+   ================================ */
+
+.nature-gradient-orb {
+  background: radial-gradient(circle, var(--nature-green) 0%, var(--teal) 50%, transparent 70%);
+  filter: blur(60px);
+  opacity: 0.3;
+}
+
+.bridge-glow {
+  background: radial-gradient(circle, var(--bridge-red) 0%, transparent 70%);
+  filter: blur(80px);
+  opacity: 0.2;
+}
+
+/* Leaf/nature pattern overlay */
+.nature-pattern {
+  background-image:
+    radial-gradient(circle at 20% 80%, rgba(34, 197, 94, 0.03) 0%, transparent 20%),
+    radial-gradient(circle at 80% 20%, rgba(34, 197, 94, 0.02) 0%, transparent 15%),
+    radial-gradient(circle at 40% 40%, rgba(45, 212, 191, 0.02) 0%, transparent 25%);
+}
+
+/* ================================
+   SCROLLBAR STYLING
+   ================================ */
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--card-border);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--teal);
+}
+
+/* ================================
+   LOADING ANIMATIONS
+   ================================ */
+
+.cyber-dots {
+  display: flex;
+  gap: 6px;
+}
+
+.cyber-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--teal);
+  animation: cyber-bounce 1.4s ease-in-out infinite;
+}
+
+.cyber-dot:nth-child(1) { animation-delay: 0s; background: var(--bridge-red); }
+.cyber-dot:nth-child(2) { animation-delay: 0.2s; background: var(--teal); }
+.cyber-dot:nth-child(3) { animation-delay: 0.4s; background: var(--nature-green); }
+
+@keyframes cyber-bounce {
+  0%, 80%, 100% {
+    transform: scale(0.6);
+    opacity: 0.4;
+  }
+  40% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* ================================
+   WAVE ANIMATION FOR LISTENING
+   ================================ */
+
+.wave-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 48px;
+}
+
+.wave-bar {
+  width: 4px;
+  background: linear-gradient(180deg, var(--bridge-red) 0%, var(--teal) 100%);
+  border-radius: 2px;
+  animation: wave 1s ease-in-out infinite;
+}
+
+.wave-bar:nth-child(1) { animation-delay: 0s; height: 16px; }
+.wave-bar:nth-child(2) { animation-delay: 0.1s; height: 24px; }
+.wave-bar:nth-child(3) { animation-delay: 0.2s; height: 32px; }
+.wave-bar:nth-child(4) { animation-delay: 0.3s; height: 24px; }
+.wave-bar:nth-child(5) { animation-delay: 0.4s; height: 16px; }
+
+@keyframes wave {
+  0%, 100% { transform: scaleY(0.5); }
+  50% { transform: scaleY(1.5); }
+}
+
+/* ================================
+   RING ANIMATION
+   ================================ */
+
+.ring-pulse {
+  position: absolute;
+  border: 2px solid var(--bridge-red);
+  border-radius: 50%;
+  animation: ring-expand 2s ease-out infinite;
+}
+
+@keyframes ring-expand {
+  0% {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  100% {
+    transform: scale(2);
+    opacity: 0;
+  }
+}
+
+/* ================================
+   ACTION ICONS
+   ================================ */
+
+.action-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  color: var(--text-secondary);
+  transition: all 0.3s ease;
+}
+
+.action-icon:hover {
+  color: var(--teal);
+  border-color: var(--teal);
+  box-shadow: var(--glow-teal);
+}
+
+/* ================================
+   SPACEPUNK DECORATIVE ELEMENTS
+   ================================ */
+
+.stars-bg {
+  background-image:
+    radial-gradient(2px 2px at 20px 30px, var(--teal-light), transparent),
+    radial-gradient(2px 2px at 40px 70px, rgba(255,255,255,0.3), transparent),
+    radial-gradient(1px 1px at 90px 40px, var(--nature-green-light), transparent),
+    radial-gradient(2px 2px at 130px 80px, rgba(255,255,255,0.2), transparent),
+    radial-gradient(1px 1px at 160px 120px, var(--teal), transparent);
+  background-repeat: repeat;
+  background-size: 200px 150px;
+}
+
+.aurora-glow {
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(45, 212, 191, 0.05) 20%,
+    rgba(34, 197, 94, 0.08) 40%,
+    rgba(196, 69, 28, 0.05) 60%,
+    transparent 100%
+  );
+}
+
+/* ================================
+   LUXURY TYPOGRAPHY UTILITIES
+   ================================ */
+
+.text-luxury {
+  font-family: var(--font-heading), Georgia, serif;
+  letter-spacing: -0.02em;
+}
+
+.text-elegant {
+  font-family: var(--font-heading), Georgia, serif;
+  font-weight: 300;
+  letter-spacing: 0.05em;
+}
