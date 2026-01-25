@@ -1,0 +1,67 @@
+{
+  "repo_id": "housing-rag",
+  "version": "2.0.0",
+  "routing": {
+    "primary_keywords": [
+      "inspection",
+      "code",
+      "permit",
+      "property",
+      "rent",
+      "service",
+      "base",
+      "includes",
+      "value",
+      "count"
+    ],
+    "secondary_keywords": [
+      "existing",
+      "proposed",
+      "item",
+      "occupancy",
+      "assessor",
+      "assessed",
+      "units",
+      "permits",
+      "issued",
+      "current",
+      "jan",
+      "division",
+      "eviction",
+      "number",
+      "num"
+    ],
+    "geographic_keywords": [
+      "mission",
+      "soma",
+      "downtown",
+      "castro",
+      "sunset",
+      "richmond",
+      "tenderloin",
+      "bayview",
+      "excelsior",
+      "noe",
+      "bernal",
+      "potrero",
+      "marina",
+      "haight"
+    ],
+    "exclude_keywords": [
+      "transit",
+      "muni",
+      "bart",
+      "bus",
+      "parking"
+    ]
+  },
+  "description": "San Francisco housing data including eviction notices, building permits, code violations, rent control inventory, property records, and 311 housing complaints",
+  "sample_queries": [
+    "What are my rights if I receive an eviction notice?",
+    "Is my building rent controlled?",
+    "How do I report a housing code violation?",
+    "What permits do I need for a kitchen remodel?",
+    "What is the complaint history at my address?"
+  ],
+  "description_embedding": null
+}

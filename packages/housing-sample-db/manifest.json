@@ -1,0 +1,43 @@
+{
+  "schema_version": "2.0.0",
+  "repo_id": "housing-sample-db",
+  "org": "city-of-san-francisco",
+  "namespace": "sf://housing",
+  "topic": {
+    "name": "SF Housing Data",
+    "description": "San Francisco housing data including evictions, permits, complaints, violations, rent control, and property records",
+    "icon": "🏠"
+  },
+  "source": {
+    "platform": "data.sfgov.org",
+    "api": "SODA",
+    "url": "https://data.sfgov.org/"
+  },
+  "sync": {
+    "last_sync": "2026-01-25T04:29:04.679549Z",
+    "total_rows": 816570,
+    "sync_strategy": "full"
+  },
+  "stats": {
+    "total_chunks": 816570,
+    "total_shards": 5000,
+    "full_shards_available": 114176,
+    "avg_chunk_tokens": 253,
+    "note": "Sample database with top 5000 keyword shards by frequency"
+  },
+  "embeddings": {
+    "model": "nvidia/llama-embed-nemotron-8b",
+    "dimensions": 4096,
+    "indexed": false,
+    "status": "pending"
+  },
+  "mobile": {
+    "min_app_version": "1.0.0",
+    "estimated_cache_mb": 1150,
+    "offline_capable": true
+  },
+  "lazyLoad": {
+    "enabled": true,
+    "baseUrl": "https://raw.githubusercontent.com/city-of-san-francisco/housing-sample-db/main"
+  }
+}
