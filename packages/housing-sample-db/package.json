@@ -4,14 +4,9 @@
   "description": "SF Housing RAG Database - Modular database component for housing data including evictions, permits, complaints, violations, and property records",
   "author": "City of San Francisco <opensource@sfgov.org>",
   "license": "SF",
-  "type": "module",
-  "main": "dist/index.js",
-  "exports": {
-    ".": "./dist/index.js",
-    "./manifest": "./manifest.json",
-    "./signature": "./signature.json",
-    "./loader": "./dist/loader.js"
-  },
+  "main": "index.js",
+  "module": "esm/index.js",
+  "types": "index.d.ts",
   "homepage": "https://github.com/city-of-san-francisco/housing-hub",
   "repository": {
     "type": "git",
@@ -39,8 +34,10 @@
     "Makefile"
   ],
   "scripts": {
-    "build": "tsc",
-    "clean": "rm -rf dist",
+    "copy": "makage assets",
+    "clean": "makage clean",
+    "prepublishOnly": "npm run build",
+    "build": "makage build",
     "test": "jest",
     "test:watch": "jest --watchAll",
     "load:chunks": "npx ts-node scripts/load-chunks.ts",
