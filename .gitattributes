@@ -1,0 +1,6 @@
+# Treat JSON files as text
+*.json text
+
+# Large binary files that might need LFS in the future
+# embeddings/*.npy filter=lfs diff=lfs merge=lfs -text
+# embeddings/*.index filter=lfs diff=lfs merge=lfs -text
