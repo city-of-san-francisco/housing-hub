@@ -1,0 +1,7 @@
+# housing-data extension
+comment = 'housing-data extension'
+default_version = '0.0.1'
+module_pathname = '$libdir/housing-data'
+requires = 'rag-core,rag-functions,rag-indexes'
+relocatable = false
+superuser = false

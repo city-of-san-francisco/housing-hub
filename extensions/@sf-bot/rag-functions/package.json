@@ -1,0 +1,44 @@
+{
+  "name": "@sf-bot/rag-functions",
+  "version": "0.0.5",
+  "author": "Dan Lynch <pyramation@gmail.com>",
+  "description": "RAG functions for import, export, and vector search",
+  "homepage": "https://github.com/city-of-san-francisco/sf-bot",
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/city-of-san-francisco/sf-bot"
+  },
+  "bugs": {
+    "url": "https://github.com/city-of-san-francisco/sf-bot/issues"
+  },
+  "files": [
+    "deploy",
+    "verify",
+    "revert",
+    "pgpm.plan",
+    "*.control",
+    "Makefile"
+  ],
+  "scripts": {
+    "build": "true",
+    "clean": "true",
+    "lint": "eslint . --fix",
+    "test": "jest",
+    "test:watch": "jest --watchAll"
+  },
+  "keywords": [
+    "rag",
+    "pgvector",
+    "embeddings",
+    "search"
+  ],
+  "devDependencies": {
+    "makage": "0.1.9",
+    "pgsql-test": "^2.18.15"
+  },
+  "gitHead": "9c8c3d30c2621d9aebcbe41662c1331931a45123"
+}

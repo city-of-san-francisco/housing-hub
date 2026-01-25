@@ -1,0 +1,48 @@
+{
+  "name": "housing-data",
+  "version": "0.0.1",
+  "author": "Dan Lynch <pyramation@gmail.com>",
+  "description": "housing-data",
+  "homepage": "https://github.com/city-of-san-francisco/housing-data-hub",
+  "license": "SF",
+  "publishConfig": {
+    "access": "public",
+    "directory": "dist"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/city-of-san-francisco/housing-data-hub"
+  },
+  "bugs": {
+    "url": "https://github.com/city-of-san-francisco/housing-data-hub/issues"
+  },
+  "files": [
+    "deploy",
+    "verify",
+    "revert",
+    "pgpm.plan",
+    "*.control",
+    "Makefile"
+  ],
+  "scripts": {
+    "build": "true",
+    "clean": "true",
+    "lint": "eslint . --fix",
+    "test": "jest",
+    "test:watch": "jest --watchAll"
+  },
+  "keywords": [
+    "rag",
+    "embeddings",
+    "pgpm"
+  ],
+  "dependencies": {
+    "@sf-bot/rag-core": "0.0.5",
+    "@sf-bot/rag-functions": "0.0.5",
+    "@sf-bot/rag-indexes": "0.0.5"
+  },
+  "devDependencies": {
+    "makage": "0.1.9",
+    "pgsql-test": "^2.18.15"
+  }
+}

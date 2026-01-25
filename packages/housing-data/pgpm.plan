@@ -1,0 +1,5 @@
+%syntax-version=1.0.0
+%project=housing-data
+%uri=housing-data
+
+data/seed_collection 2026-01-25T00:00:00Z city-of-san-francisco <pyramation@gmail.com> # seed my-collection collection with example data
