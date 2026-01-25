@@ -9,10 +9,8 @@
 
 -- requires: data/create_collection
 
-BEGIN;
-
 -- Create a function to bulk load chunks from JSON
-CREATE OR REPLACE FUNCTION rag.load_housing_chunks_from_json(json_data jsonb)
+CREATE FUNCTION rag.load_housing_chunks_from_json(json_data jsonb)
 RETURNS integer AS $$
 DECLARE
   collection_id uuid;
@@ -90,7 +88,7 @@ SELECT
   'Eviction Notices dataset from SF Open Data',
   'sha256:eviction_notices_5cei-gny5',
   '{"dataset_id": "5cei-gny5", "dataset_name": "Eviction Notices", "total_rows": 47896}'::jsonb,
-  'indexed'
+  'chunked'
 FROM rag.collection c
 WHERE c.name = 'sf-housing'
 ON CONFLICT (collection_id, content_hash) DO NOTHING;
@@ -103,7 +101,7 @@ SELECT
   'Building Permits dataset from SF Open Data',
   'sha256:building_permits_i98e-djp9',
   '{"dataset_id": "i98e-djp9", "dataset_name": "Building Permits", "total_rows": 100000}'::jsonb,
-  'indexed'
+  'chunked'
 FROM rag.collection c
 WHERE c.name = 'sf-housing'
 ON CONFLICT (collection_id, content_hash) DO NOTHING;
@@ -116,7 +114,7 @@ SELECT
   'DBI Complaints dataset from SF Open Data',
   'sha256:dbi_complaints_gm2e-bten',
   '{"dataset_id": "gm2e-bten", "dataset_name": "DBI Complaints", "total_rows": 100000}'::jsonb,
-  'indexed'
+  'chunked'
 FROM rag.collection c
 WHERE c.name = 'sf-housing'
 ON CONFLICT (collection_id, content_hash) DO NOTHING;
@@ -149,8 +147,6 @@ This eviction notice was filed under the Ellis Act, which allows landlords to ev
   '{"chunk_id": "5cei-gny5-sample-001", "keywords": ["eviction", "ellis", "mission", "senior"]}'::jsonb
 FROM eviction_doc
 ON CONFLICT (document_id, chunk_index) DO NOTHING;
-
-COMMIT;
 
 -- Usage instructions in comments:
 --

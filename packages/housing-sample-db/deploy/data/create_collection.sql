@@ -3,8 +3,6 @@
 
 -- requires: rag-core
 
-BEGIN;
-
 -- Create the Housing collection
 INSERT INTO rag.collection (name, description, chunk_config, metadata)
 VALUES (
@@ -56,5 +54,3 @@ SELECT c.id, m.id, true
 FROM rag.collection c, rag.embedding_model m
 WHERE c.name = 'sf-housing' AND m.name = 'llama-embed-nemotron-8b'
 ON CONFLICT (collection_id, model_id) DO NOTHING;
-
-COMMIT;
