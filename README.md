@@ -1,6 +1,6 @@
 # SF Housing RAG Database
 
-A modular RAG (Retrieval-Augmented Generation) database component containing San Francisco housing data. Designed for lazy loading in browser and mobile applications.
+A modular RAG (Retrieval-Augmented Generation) database component containing San Francisco housing data. Supports both browser-first lazy loading and server-side PostgreSQL deployment.
 
 ## Overview
 
@@ -17,28 +17,45 @@ This database contains **816,570 records** from 20 SF Open Data datasets related
 
 ## Architecture
 
-This database follows a **two-tier RAG architecture**:
+This database supports **two deployment modes**:
+
+### Mode 1: Browser/Mobile (Lazy Loading)
 
 | Tier | Method | Status | Use Case |
 |------|--------|--------|----------|
 | **Tier 1** | Keyword shards (TF-IDF) | Ready | Browser/Mobile - no ML required |
 | **Tier 2** | Vector embeddings | Pending | Server-side semantic search |
 
+### Mode 2: PostgreSQL (pgpm)
+
+Compatible with [@sf-bot/rag-core](https://github.com/city-of-san-francisco/sf-bot) for server-side RAG:
+
+```bash
+# Install rag-core first
+pgpm deploy @sf-bot/rag-core
+
+# Then install housing data
+pgpm deploy @city-of-san-francisco/housing-sample-db
+```
+
 ## Installation
+
+### npm (for JavaScript/TypeScript)
 
 ```bash
 npm install @city-of-san-francisco/housing-sample-db
 ```
 
-Or add to your workspace:
+### pgpm (for PostgreSQL)
 
 ```bash
-pnpm add @city-of-san-francisco/housing-sample-db
+pgpm install @city-of-san-francisco/housing-sample-db
+pgpm deploy @city-of-san-francisco/housing-sample-db
 ```
 
 ## Usage
 
-### Lazy Loading (Recommended for Browser/Mobile)
+### Browser/Mobile: Lazy Loading
 
 ```javascript
 import { HousingRAGLoader } from '@city-of-san-francisco/housing-sample-db';
@@ -59,12 +76,26 @@ const stats = await loader.getStats();
 console.log(`Total chunks: ${stats.totalChunks}`);
 ```
 
+### Server: PostgreSQL with rag-core
+
+```sql
+-- Query the housing collection
+SELECT * FROM rag.search_collection(
+  'sf-housing',
+  'eviction rights mission',
+  10
+);
+
+-- Load additional chunks from JSON files
+SELECT rag.load_housing_chunks_from_json(
+  pg_read_file('/path/to/chunks/0000.json')::jsonb
+);
+```
+
 ### Direct Import (for bundlers)
 
 ```javascript
 import { manifest, signature, urls } from '@city-of-san-francisco/housing-sample-db';
-
-// Check if query should route to this database
 import { shouldRoute } from '@city-of-san-francisco/housing-sample-db';
 
 if (shouldRoute('How do I report a building code violation?')) {
@@ -86,22 +117,30 @@ const shard = await response.json();
 
 ```
 housing-sample-db/
-├── package.json          # Module configuration
-├── manifest.json         # Database metadata
-├── signature.json        # Routing keywords
-├── index.js              # Main exports
-├── loader.js             # Lazy loading utilities
+├── package.json              # Module configuration
+├── manifest.json             # Database metadata
+├── signature.json            # Routing keywords
+├── index.js                  # Main exports
+├── loader.js                 # Lazy loading utilities
+├── pgpm.plan                 # PostgreSQL migration plan
+├── housing-sample-db.control # pgpm control file
 │
-├── chunks/               # Full text content (960 MB)
-│   ├── 0000.json        # Chunks grouped by hash
-│   ├── 0001.json
-│   └── ...              # 100 chunk files
+├── deploy/                   # pgpm deploy scripts
+│   └── data/
+│       ├── create_collection.sql
+│       └── seed_chunks.sql
 │
-└── shards/               # Keyword indexes (665 MB)
-    ├── _index.json      # Shard index
-    ├── eviction.json    # Chunks containing "eviction"
-    ├── permit.json      # Chunks containing "permit"
-    └── ...              # 114,176 keyword shards
+├── verify/                   # pgpm verify scripts
+├── revert/                   # pgpm revert scripts
+│
+├── chunks/                   # Full text content (960 MB)
+│   ├── 0000.json            # Chunks grouped by hash
+│   └── ...                  # 100 chunk files
+│
+└── shards/                   # Keyword indexes (188 MB sample)
+    ├── _index.json          # Shard index
+    ├── eviction.json        # Chunks containing "eviction"
+    └── ...                  # 5,000 keyword shards (sample)
 ```
 
 ## Query Examples
@@ -114,17 +153,22 @@ housing-sample-db/
 | "What permits do I need for a kitchen remodel?" | permits, kitchen, remodel | Building permits, permit types |
 | "Ellis Act evictions in the Mission" | ellis, act, evictions, mission | Ellis Act cases by neighborhood |
 
-## Integration with sf-boilerplates
+## Integration
 
-This module is designed to integrate with [sf-boilerplates](https://github.com/city-of-san-francisco/sf-boilerplates):
+### With sf-boilerplates
 
 ```bash
-# In your workspace
-pgpm init --repo city-of-san-francisco/sf-boilerplates
-
-# Add housing database
+pgpm init workspace --repo city-of-san-francisco/sf-boilerplates
 pnpm add @city-of-san-francisco/housing-sample-db
 ```
+
+### With sf-docs-embeddings
+
+This package is compatible with the same schema as [@san-francisco/sf-docs-embeddings](https://github.com/city-of-san-francisco/sf-bot/tree/main/packages/sf-docs-embeddings). Both use:
+
+- `@sf-bot/rag-core` for the base schema
+- Same collection/document/chunk structure
+- Same embedding model registration
 
 ## Data Sources
 
@@ -147,7 +191,15 @@ All data sourced from [SF Open Data](https://data.sfgov.org/):
 | Single shard fetch | 5-30 KB | Per keyword |
 | Typical query (3 keywords) | 50-100 KB | Parallel fetches |
 | Full chunk load | 10-50 KB | Per result |
-| Complete database cache | ~1.6 GB | For offline use |
+| Complete database cache | ~1.2 GB | For offline use |
+
+## Embedding Model
+
+When Tier 2 embeddings are generated, they use:
+
+- **Model**: `nvidia/llama-embed-nemotron-8b`
+- **Dimensions**: 4096
+- **Provider**: NVIDIA NIM
 
 ## License
 

@@ -1,0 +1,7 @@
+%syntax-version=1.0.0
+
+# Housing RAG Database migrations
+# Requires: @sf-bot/rag-core
+
+data/create_collection
+data/seed_chunks [data/create_collection]

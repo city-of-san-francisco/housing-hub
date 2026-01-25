@@ -1,0 +1,2 @@
+comment = 'SF Housing RAG Database - modular embeddings package for housing data'
+requires = '@sf-bot/rag-core'

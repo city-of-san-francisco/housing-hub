@@ -27,11 +27,21 @@
     "chunks/",
     "shards/",
     "embeddings/",
+    "deploy/",
+    "verify/",
+    "revert/",
     "manifest.json",
     "signature.json",
     "loader.js",
-    "index.js"
+    "index.js",
+    "pgpm.plan",
+    "*.control"
   ],
+  "scripts": {
+    "build": "true",
+    "clean": "true",
+    "test": "echo 'Tests not implemented yet'"
+  },
   "keywords": [
     "rag",
     "embeddings",
@@ -41,8 +51,12 @@
     "permits",
     "civic-data",
     "open-data",
-    "lazy-loading"
+    "lazy-loading",
+    "pgpm"
   ],
+  "dependencies": {
+    "@sf-bot/rag-core": "^0.0.3"
+  },
   "rag": {
     "schema_version": "2.0.0",
     "namespace": "sf://housing",
