@@ -254,22 +254,17 @@ export class HousingRAGLoader {
   }
 
   /**
-   * Tokenize a query string into keywords
+   * Tokenize a query string into keywords.
+   * 
+   * Note: No stopword filtering is needed because the shard index
+   * already has pre-extracted keywords with stopwords removed during indexing.
+   * Adding stopword filtering here would risk mismatches with the indexed keywords.
    */
   tokenize(query: string): string[] {
-    const stopWords = new Set([
-      'the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for',
-      'of', 'with', 'by', 'from', 'as', 'is', 'was', 'are', 'were', 'be',
-      'have', 'has', 'had', 'do', 'does', 'did', 'will', 'would', 'could',
-      'should', 'may', 'might', 'must', 'can', 'this', 'that', 'these',
-      'those', 'it', 'its', 'they', 'them', 'their', 'we', 'us', 'our',
-      'you', 'your', 'my', 'what', 'how', 'when', 'where', 'why', 'who'
-    ]);
-
     return query
       .toLowerCase()
       .split(/\W+/)
-      .filter(word => word.length >= 3 && !stopWords.has(word));
+      .filter(word => word.length >= 3);
   }
 
   /**

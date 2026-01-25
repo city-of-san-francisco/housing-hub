@@ -56,30 +56,33 @@ function parseArgs(): QueryOptions {
   return options;
 }
 
+/**
+ * Tokenize query into keywords.
+ * 
+ * Note: No stopword filtering is needed because the source data
+ * already has pre-extracted keywords with stopwords removed during indexing.
+ * Adding stopword filtering here would risk mismatches with the indexed keywords.
+ */
 function tokenize(query: string): string[] {
-  const stopWords = new Set([
-    'the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for',
-    'of', 'with', 'by', 'from', 'as', 'is', 'was', 'are', 'were', 'be',
-    'have', 'has', 'had', 'do', 'does', 'did', 'will', 'would', 'could',
-    'should', 'may', 'might', 'must', 'can', 'this', 'that', 'these',
-    'those', 'it', 'its', 'they', 'them', 'their', 'we', 'us', 'our',
-    'you', 'your', 'my', 'what', 'how', 'when', 'where', 'why', 'who'
-  ]);
-
   return query
     .toLowerCase()
     .split(/\W+/)
-    .filter(word => word.length >= 3 && !stopWords.has(word));
+    .filter(word => word.length >= 3);
 }
 
+/**
+ * Search chunks by querying the pre-extracted keywords in metadata.
+ * 
+ * The source data has keywords already extracted and stored in metadata->'keywords'.
+ * Using jsonb operators (?|) is more efficient than ILIKE on content and ensures
+ * consistency with the indexed keywords.
+ */
 async function searchByKeywords(
   pool: Pool,
   collectionId: string,
   keywords: string[],
   limit: number
 ): Promise<ChunkResult[]> {
-  const keywordPattern = keywords.map(k => `%${k}%`).join('|');
-  
   const result = await pool.query(
     `SELECT 
       ch.id as chunk_id,
@@ -89,17 +92,13 @@ async function searchByKeywords(
       d.source_uri as document_uri,
       (
         SELECT COUNT(*)::float / $2::float
-        FROM unnest($3::text[]) AS kw
-        WHERE ch.content ILIKE '%' || kw || '%'
-           OR ch.metadata::text ILIKE '%' || kw || '%'
+        FROM jsonb_array_elements_text(ch.metadata->'keywords') kw
+        WHERE kw = ANY($3::text[])
       ) as relevance_score
     FROM rag.chunk ch
     JOIN rag.document d ON d.id = ch.document_id
     WHERE d.collection_id = $1
-      AND (
-        ch.content ILIKE ANY(SELECT '%' || unnest($3::text[]) || '%')
-        OR ch.metadata::text ILIKE ANY(SELECT '%' || unnest($3::text[]) || '%')
-      )
+      AND ch.metadata->'keywords' ?| $3::text[]
     ORDER BY relevance_score DESC, ch.token_count DESC
     LIMIT $4`,
     [collectionId, keywords.length, keywords, limit]
