@@ -2,5 +2,5 @@
 %project=housing-sample-db
 %uri=housing-sample-db
 
-data/create_collection 2026-01-25T00:00:00Z city-of-san-francisco <opensource@sfgov.org> # create sf-housing collection with embedding model
-data/seed_chunks [data/create_collection] 2026-01-25T00:00:00Z city-of-san-francisco <opensource@sfgov.org> # seed housing data chunks
+data/create_collection 2026-01-25T00:00:00Z San Francisco Data # create sf-housing collection with embedding model
+data/seed_chunks [data/create_collection] 2026-01-25T00:00:00Z San Francisco Data # seed housing data chunks

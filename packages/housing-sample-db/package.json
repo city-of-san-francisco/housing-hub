@@ -2,7 +2,7 @@
   "name": "housing-sample-db",
   "version": "0.1.0",
   "description": "SF Housing RAG Database - Modular database component for housing data including evictions, permits, complaints, violations, and property records",
-  "author": "City of San Francisco <opensource@sfgov.org>",
+  "author": "San Francisco Data",
   "license": "SF",
   "main": "index.js",
   "module": "esm/index.js",
