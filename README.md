@@ -8,7 +8,7 @@
 
 # housing-data-hub
 
-A civic technology application for the City of San Francisco.
+A civic technology application from San Francisco Data.
 
 ## Getting Started
 
@@ -46,7 +46,7 @@ See [Prerequisites](https://constructive.io/learn/quickstart/prerequisites) for 
 
 ## About
 
-This project is part of the City of San Francisco's civic technology initiative, aimed at building useful applications that serve residents, city departments, and civic organizations.
+This project makes San Francisco housing data easier to use for residents, city departments, and civic organizations.
 
 ## Disclaimer
 
